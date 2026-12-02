@@ -77,7 +77,14 @@ class CyclicTranche {
         this.#sliceQty = held / BigInt(TRANCHE_COUNT);
       }
       this.#sells += 1;
-      const lastSlice = this.#sells >= TRANCHE_COUNT || held <= this.#sliceQty;
+      // A slice worth less than the venue minimum would be rejected and
+      // strand the tail of the position; emptying is always allowed, so
+      // a too-small slice sells everything that is left instead.
+      const minRaw = BigInt(state.hello.fees.min_notional_quote_units);
+      const sliceValue = state.valueQuote(symbol, this.#sliceQty);
+      const tooSmall = sliceValue !== null && sliceValue < minRaw;
+      const lastSlice =
+        tooSmall || this.#sells >= TRANCHE_COUNT || held <= this.#sliceQty;
       return [
         {
           side: "sell",

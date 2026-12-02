@@ -162,6 +162,17 @@ export class BarsState {
     return this.positions.get(symbol)?.qty ?? 0n;
   }
 
+  // Quote value (USDC raw units) of a quantity at the latest close, or
+  // null before the symbol's first bar. Scales come from the hello, so
+  // this stays right across symbols with different price/qty scales.
+  valueQuote(symbol: string, qty: bigint): bigint | null {
+    const price = this.close(symbol);
+    const meta = this.symbols.get(symbol);
+    if (price === null || !meta) return null;
+    const shift = BigInt(meta.price_scale + meta.qty_scale - 6);
+    return (qty * price) / 10n ** shift;
+  }
+
   clientId(): string {
     this.#counter += 1;
     return `ord-${this.#counter}`;
